@@ -204,3 +204,268 @@ The initial navigation issue was resolved. All six sidebar destinations now disp
 **Status:** Completed — implementation and verification passed.
 
 **Evidence:** Browser screenshots of the placeholder pages and successful ESLint terminal output.
+
+## Activity 5 — Backend Authentication Architecture Review
+
+**Date:** 11 December 2026  
+**Tool:** Code0 VS Code Extension  
+**AI Provider:** Codex  
+**Model:** GPT-5.6-Luna  
+**Agent:** Code-Zero  
+**Activity Type:** Backend code inspection and authentication planning
+
+### Objective
+Inspect the existing Argus backend and develop a secure, maintainable authentication and role-based authorization implementation plan.
+
+### Prompt / Task
+Asked Code0 to:
+- Inspect the existing backend structure and configuration without modifying files.
+- Review the existing User model, Express application, server entry point and MongoDB connection.
+- Design registration and login workflows.
+- Recommend password hashing and JWT authentication.
+- Plan authentication middleware and role-based authorization for Admin, Engineer and Viewer.
+- Identify required files, dependencies, security decisions and tests.
+- Wait for approval before implementation.
+
+### Code0 Contribution
+- Inspected the existing CommonJS backend scaffold.
+- Reviewed the User model and identified that `passwordHash` already uses `select: false`.
+- Confirmed that the application currently exposes only the health-check endpoint.
+- Proposed separate authentication controllers, routes, middleware, validators and utility modules.
+- Recommended `bcryptjs` for password hashing and `jsonwebtoken` for JWT handling.
+- Proposed short-lived access tokens and authentication middleware that retrieves the current user from MongoDB.
+- Identified the need for protected Admin user-management operations.
+- Outlined registration, login, authentication, authorization and user-management test cases.
+
+### Developer Review
+Reviewed the proposed authentication architecture and approved the overall direction with the following decisions:
+
+- Public registration will always create Engineer accounts.
+- The first Admin account will be created through a controlled seed process rather than public registration.
+- Password hashes must never appear in API responses.
+- JWT secrets will be stored in environment variables.
+- Authentication and role authorization will be enforced by backend middleware.
+- Use Node's built-in test runner to avoid unnecessary testing dependencies.
+- Keep the existing CommonJS architecture and avoid unnecessary modifications to working files.
+
+### Independent Verification
+- Confirmed that the existing User model contains the proposed authentication-related fields.
+- Reviewed the existing backend directory structure and package configuration.
+- Confirmed that Code0 did not modify any application files during this inspection.
+- Reviewed the proposed implementation sequence against the Argus requirements.
+
+### Outcome
+Completed the backend authentication architecture review. The implementation plan was approved, with a one-time Admin seed process and Engineer-only public registration.
+
+The next task is to implement the authentication foundation, beginning with JWT utilities and sanitized user responses.
+
+**Status:** Completed — architecture review and implementation planning approved; coding pending.
+
+**Evidence:** Code0 authentication-planning conversation and inspected backend source files.
+
+## Activity 6 — Backend Authentication Foundation
+
+**Date:** 11 December 2026  
+**Tool:** Code0 VS Code Extension  
+**AI Provider:** Codex  
+**Model:** GPT-5.6-Luna  
+**Agent:** Code-Zero  
+**Activity Type:** AI-assisted backend implementation and verification
+
+### Objective
+Implement the initial authentication foundation for the Argus backend by introducing reusable JWT utilities, safe user serialization and environment-based JWT configuration.
+
+### Prompt / Task
+Asked Code0 to:
+- Implement the approved authentication foundation in the existing backend.
+- Add JWT configuration placeholders to `.env.example`.
+- Create reusable JWT signing and verification utilities.
+- Create a user serialization utility that excludes sensitive information.
+- Follow the existing CommonJS module convention.
+- Keep the implementation limited to the approved scope without modifying existing application wiring, models, routes, controllers, middleware, tests or frontend files.
+
+### Code0 Contribution
+Code0 implemented:
+- `src/utils/jwt.js` with JWT signing and verification functions.
+- `src/utils/sanitizeUser.js` for returning a safe representation of user records.
+- Added `JWT_SECRET` and `JWT_EXPIRES_IN` placeholders to `.env.example`.
+- Configured JWT signing to use the user ID as the token subject.
+- Added a minimum JWT secret length requirement of 32 characters.
+- Restricted JWT verification to the HS256 algorithm.
+- Configured token expiry through the `JWT_EXPIRES_IN` environment variable, defaulting to 15 minutes.
+- Restricted sanitized user responses to `id`, `name`, `email`, `role`, `isActive`, `createdAt` and `updatedAt`.
+
+The four runtime dependencies (`bcryptjs`, `jsonwebtoken`, `express-validator` and `express-rate-limit`) were installed manually after Code0 encountered an execution environment error during the initial installation attempt.
+
+### Developer Review
+Reviewed the implementation scope and confirmed that the changes followed the approved authentication architecture.
+
+Decisions:
+- Keep JWT functionality isolated in a reusable utility module.
+- Use environment-based configuration rather than hardcoding secrets.
+- Keep the JWT payload limited to the user's identity.
+- Exclude password hashes from sanitized user representations.
+- Avoid modifying existing application files before the authentication utilities were established.
+- Keep the initial implementation focused rather than introducing controllers, routes or middleware prematurely.
+
+### Independent Verification
+
+Code0 executed the following verification checks:
+
+**JWT and user serialization check:**
+- Verified JWT signing and verification using a temporary test secret.
+- Checked that the JWT subject contained the expected user ID.
+- Checked that the token payload did not contain a role field.
+- Checked that sanitized user output did not contain `passwordHash`.
+
+Result: Passed.
+
+**Dependency verification:**
+
+Command:
+`npm ls --depth=0`
+
+Result: Passed with exit code 0. All four authentication dependencies were present.
+
+**Scope verification:**
+- Confirmed that `User.js`, `app.js` and `server.js` were not modified.
+- Confirmed that the real `.env` and frontend files were left untouched.
+- Confirmed that no routes, controllers, middleware or tests were introduced during this stage.
+
+### Outcome
+Successfully implemented the initial authentication foundation for Argus. The backend now has reusable JWT utilities, safe user serialization and environment-based JWT configuration.
+
+The next stage is to implement registration and login workflows using password hashing, request validation and the authentication utilities.
+
+**Status:** Completed — implementation and Code0 verification checks passed; developer source review pending.
+
+**Evidence:** Code0 implementation conversation, changed source files, successful JWT and sanitization checks, and dependency inventory output.
+
+## Activity 7 — User Registration and Login Implementation
+
+**Date:** 11 December 2026  
+**Tool:** Code0 VS Code Extension  
+**AI Provider:** Codex  
+**Model:** GPT-5.6-Luna  
+**Agent:** Code-Zero  
+**Activity Type:** AI-assisted backend implementation and integration
+
+### Objective
+Implement user registration and login functionality for Argus using the previously established authentication utilities, password hashing, request validation and rate limiting.
+
+### Prompt / Task
+Asked Code0 to:
+- Implement public user registration and login endpoints.
+- Validate and normalize incoming user data.
+- Hash passwords using bcryptjs.
+- Ensure public registration always creates Engineer accounts.
+- Implement JWT-based login using the existing token utility.
+- Return sanitized user data without exposing password hashes.
+- Add rate limiting to authentication endpoints.
+- Integrate authentication routes into the existing Express application.
+- Implement safe JSON error handling.
+- Preserve existing backend architecture and avoid unrelated changes.
+
+### Code0 Contribution
+Code0 implemented:
+
+- `src/validators/authValidators.js` for registration and login request validation.
+- `src/controllers/authController.js` for registration and login workflows.
+- `src/routes/authRoutes.js` for authentication endpoint definitions.
+- Updated `src/app.js` to mount the authentication routes under `/api/auth` and provide safe JSON error handling.
+
+The implementation includes:
+- Email normalization and input validation.
+- Password hashing with bcryptjs.
+- Forced Engineer role assignment during public registration.
+- Active account initialization.
+- Duplicate email handling with HTTP 409.
+- Password comparison during login.
+- Generic invalid-credentials responses with HTTP 401.
+- Inactive account rejection with HTTP 403.
+- JWT generation through the existing utility.
+- Sanitized user responses.
+- Rate limiting of 100 requests per 15 minutes for authentication routes.
+- Consistent JSON responses for rate-limit errors.
+
+### Developer Review
+Reviewed the proposed implementation scope and accepted the separation of validation, controller and route responsibilities.
+
+Decisions:
+- Keep `User.js` unchanged and reuse its existing schema.
+- Keep JWT and user sanitization logic in their existing utility modules.
+- Ensure public registration cannot assign privileged roles.
+- Keep registration tokenless and issue tokens during login.
+- Apply rate limiting at the authentication route level.
+- Avoid introducing additional testing frameworks or unrelated backend changes.
+
+### Independent Verification
+
+**Syntax verification:**
+Ran `node --check` on all newly created and modified JavaScript files.
+
+Result: Passed.
+
+**Express application load check:**
+Loaded the Express application without starting the server.
+
+Result: Passed with exit code 0.
+
+**Rate limiter compatibility:**
+An initial application load exposed a deprecated-default-export warning from `express-rate-limit`. Code0 adjusted the import and reran the affected checks.
+
+Result: Passed without the reported warning.
+
+**Scope verification:**
+- Confirmed that `User.js` was not modified.
+- Confirmed that `server.js`, `database.js` and existing utility files remained untouched.
+- Confirmed that the real `.env` and frontend were not modified.
+- No Admin management or authentication middleware was introduced.
+
+**Testing limitation:**
+Database-backed registration and login tests have not yet been performed. Syntax and application-load checks do not independently verify the complete authentication workflows.
+
+**Additional refinements and verification:**
+
+Following developer review, Code0 implemented two focused improvements:
+
+- Added a 10KB JSON request-body limit in `app.js`.
+- Added explicit HTTP 400 handling for malformed JSON request bodies while retaining generic HTTP 500 responses for unexpected server errors.
+- Added `.bail()` to appropriate validation chains to avoid unnecessary subsequent validation.
+
+Verification:
+- `node --check src/app.js` — passed.
+- `node --check src/validators/authValidators.js` — passed.
+- Express application load check — passed.
+
+Result: All requested refinements were implemented without modifying unrelated files.
+
+**Database-backed API testing:**
+
+Started the backend using `npm.cmd run dev` and confirmed the MongoDB Atlas connection and health endpoint.
+
+Tested the authentication endpoints using PowerShell HTTP requests.
+
+| Test | Expected Result | Actual Result |
+|---|---|---|
+| Valid user registration | 201 Created | Passed |
+| Duplicate email registration | 409 Conflict | Passed |
+| Registration with submitted Admin role | Engineer role assigned | Passed |
+| Valid login | 200 OK with JWT | Passed |
+| Incorrect password | 401 Unauthorized | Passed |
+| Invalid email format | 400 Bad Request | Passed |
+| Password hash exposure | Must not be returned | Not present in login response |
+
+During testing, login initially returned HTTP 500 because the local `.env` file did not contain `JWT_SECRET`. Added a locally generated secret and configured the token expiry. Login subsequently succeeded.
+
+**Outcome of testing:** Registration, duplicate-account handling, public role protection, password comparison, JWT generation and request validation worked in the tested workflows.
+
+### Outcome
+Implemented the initial Argus registration and login APIs and integrated them into the Express application.
+
+The next stage is to introduce authentication middleware and server-side role-based authorization, followed by database-backed endpoint testing.
+
+**Status:** Implementation completed — syntax and application-load checks passed; database-backed workflow testing pending.
+
+**Evidence:** Code0 implementation conversation, created controller/validator/route files, updated Express application and successful command outputs.
+
