@@ -469,3 +469,82 @@ The next stage is to introduce authentication middleware and server-side role-ba
 
 **Evidence:** Code0 implementation conversation, created controller/validator/route files, updated Express application and successful command outputs.
 
+## Activity 8: Authentication Middleware, Role-Based Authorization and Admin Seeding
+
+- **Date:** 11 December 2026
+- **Tool:** Code0 VS Code Extension
+- **AI Provider:** Codex
+- **Model:** GPT-5.6-Luna
+- **Agent:** Code-Zero
+- **Activity Type:** Backend Security Implementation, Authentication, Authorization and Automated Testing
+
+### Objective
+
+Implement a secure authentication and authorization foundation for Argus, including reusable JWT authentication middleware, role-based access control, a one-time Admin seeding utility, and automated tests.
+
+### Prompt / Task
+
+Asked Code0 to implement the approved Stage 3 backend plan in the existing CommonJS Express application. The task included:
+
+- JWT Bearer token authentication using the existing JWT utility.
+- Loading the current active user from MongoDB for every authenticated request.
+- Reusable role-based authorization middleware for Admin, Engineer and Viewer roles.
+- A one-time Admin seed script using environment-based credentials.
+- Protection against duplicate Admin creation and existing email conflicts.
+- Automated tests using mocked database/model operations without connecting to MongoDB Atlas.
+
+### Code0 Contribution
+
+Code0 implemented:
+
+- `src/middleware/authenticate.js` for JWT verification, MongoDB ObjectId validation, active-user lookup and safe authentication failures.
+- `src/middleware/authorize.js` for reusable role-based access checks.
+- `src/scripts/seedAdmin.js` for securely creating the initial Admin account with bcrypt password hashing and duplicate-account protection.
+- Environment placeholders for initial Admin configuration in `.env.example`.
+- `seed:admin` and `test` scripts in `package.json`.
+- Automated tests covering authentication, authorization, Admin seeding, duplicate-account protection, concurrency within the same process and database cleanup.
+
+Code0 also refined error handling so unexpected database failures are passed to Express error handling rather than incorrectly returned as authentication failures.
+
+### Developer Review
+
+Reviewed the generated middleware and seed implementation.
+
+Checked that:
+- JWT roles are not trusted as the source of authorization; the current user is loaded from MongoDB.
+- Invalid token subjects are rejected before database lookup.
+- Password hashes are excluded from authenticated user data.
+- Unauthorized and forbidden requests receive distinct HTTP status codes.
+- Admin credentials are read from environment variables and are not printed.
+- Existing users and Admin accounts are not overwritten.
+- Database cleanup is attempted even when seeding fails.
+
+Identified and requested corrections for invalid ObjectId handling, database error propagation, existing non-Admin email conflicts, seed concurrency within one process, whitespace-only Admin names and cleanup failures.
+
+### Independent Verification
+
+Reviewed the resulting source files and test coverage.
+
+Code0 executed:
+- Syntax checks for authentication middleware, authorization middleware and Admin seed script.
+- The complete Node.js built-in test suite using mocked database/model operations.
+
+The final reported test result was **24 tests passed, 0 failed**. No automated test connected to MongoDB Atlas.
+
+### Outcome
+
+Implemented and verified the Stage 3 authentication and authorization foundation. The backend now has reusable authentication and role-based authorization middleware, a protected initial Admin creation utility and automated regression tests.
+
+A same-process seed lock prevents concurrent seed attempts within one Node.js process. Cross-process atomic locking remains a documented limitation.
+
+### Status
+
+**Completed.**
+
+### Evidence
+
+- Git commit: `598e14c`
+- Commit message: `feat: add authentication middleware and role-based access`
+- Branch: `master`
+- Successfully pushed to the GitHub repository.
+- Automated test suite: 24 passed, 0 failed.
