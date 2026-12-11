@@ -10,11 +10,27 @@ const optionalText = (field, maxLength) => body(field)
   .withMessage(`${field} must be ${maxLength} characters or fewer`);
 
 const incidentIdValidator = [param("id").isMongoId().withMessage("Incident ID is invalid")];
+const deploymentIdValidator = [
+  param("deploymentId").isMongoId().withMessage("Deployment ID is invalid"),
+];
+
+const linkDeploymentValidators = [
+  body("deploymentId").isMongoId().withMessage("Deployment ID is invalid"),
+];
 const serviceIdValidator = [param("serviceId").isMongoId().withMessage("Service ID is invalid")];
 
 const relatedDeploymentIdsValidator = [
-  body("relatedDeploymentIds").optional().isArray().withMessage("Related deployment IDs must be an array"),
-  body("relatedDeploymentIds.*").optional().isMongoId().withMessage("Related deployment ID is invalid"),
+  body("relatedDeploymentIds")
+    .optional()
+    .isArray()
+    .withMessage("Related deployment IDs must be an array")
+    .bail()
+    .custom((ids) => new Set(ids.map(String)).size === ids.length)
+    .withMessage("Related deployment IDs must be unique"),
+  body("relatedDeploymentIds.*")
+    .optional()
+    .isMongoId()
+    .withMessage("Related deployment ID is invalid"),
 ];
 
 const createIncidentValidators = [
@@ -78,4 +94,6 @@ module.exports = {
   assignmentValidators,
   statusValidators,
   handleValidationErrors,
+  deploymentIdValidator,
+  linkDeploymentValidators,
 };

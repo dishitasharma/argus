@@ -6,6 +6,7 @@ const {
   listDeployments,
   getDeployment,
   updateDeploymentStatus,
+  listDeploymentIncidents,
 } = require("../controllers/deploymentController");
 const {
   createDeploymentValidators,
@@ -34,6 +35,13 @@ router.patch(
   statusValidators,
   handleValidationErrors,
   updateDeploymentStatus
+);
+router.get(
+  "/:id/incidents",
+  authenticate,
+  deploymentIdValidator,
+  handleValidationErrors,
+  listDeploymentIncidents
 );
 router.get(
   "/:id",
