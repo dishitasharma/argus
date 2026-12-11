@@ -6,6 +6,8 @@ const Deployment = require("../../src/models/Deployment");
 const Service = require("../../src/models/Service");
 const User = require("../../src/models/User");
 const { signToken } = require("../../src/utils/jwt");
+const Incident = require("../../src/models/Incident");
+const originalIncidentFind = Incident.find;
 
 process.env.JWT_SECRET = "stage6-test-secret-that-is-long-enough-123";
 
@@ -79,6 +81,7 @@ test.after(async () => {
   Service.findOne = originalServiceFindOne;
   Object.assign(Deployment, originalDeploymentMethods);
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  Incident.find = originalIncidentFind;
 });
 
 test.beforeEach(() => {
@@ -417,4 +420,121 @@ test("passes unexpected database errors to the global error handler", async () =
     success: false,
     message: "An unexpected server error occurred",
   });
+});
+
+
+test("lists incidents correlated with a deployment using owner scope", async () => {
+  const incidentId = "507f1f77bcf86cd799439099";
+  let deploymentFilter;
+  let incidentFilter;
+
+  Deployment.findOne = async (filter) => {
+    deploymentFilter = filter;
+    return deploymentFixture();
+  };
+
+  Incident.find = (filter) => {
+    incidentFilter = filter;
+    return {
+      sort: async () => [{
+        _id: incidentId,
+        serviceId: "507f1f77bcf86cd799439012",
+        ownerId: currentUser._id,
+        reportedBy: currentUser._id,
+        title: "API outage",
+        description: "Requests failed",
+        severity: "SEV-2",
+        status: "open",
+        relatedDeploymentIds: ["507f1f77bcf86cd799439013"],
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      }],
+    };
+  };
+
+  const response = await request(
+    "GET",
+    "/api/deployments/507f1f77bcf86cd799439013/incidents",
+    null,
+    tokenForCurrentUser()
+  );
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(deploymentFilter.ownerId, currentUser._id);
+  assert.equal(incidentFilter.ownerId, currentUser._id);
+  assert.equal(incidentFilter.serviceId, deploymentFixture().serviceId);
+  assert.equal(
+    incidentFilter.relatedDeploymentIds,
+    "507f1f77bcf86cd799439013"
+  );
+  assert.equal(response.body.data.incidents[0].title, "API outage");
+});
+
+test("allows Admin to list correlated incidents across owners", async () => {
+  currentUser.role = "Admin";
+
+  let deploymentFilter;
+  let incidentFilter;
+
+  Deployment.findOne = async (filter) => {
+    deploymentFilter = filter;
+    return deploymentFixture({ ownerId: "507f1f77bcf86cd799439099" });
+  };
+
+  Incident.find = (filter) => {
+    incidentFilter = filter;
+    return { sort: async () => [] };
+  };
+
+  const response = await request(
+    "GET",
+    "/api/deployments/507f1f77bcf86cd799439013/incidents",
+    null,
+    tokenForCurrentUser()
+  );
+
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(deploymentFilter, {
+    _id: "507f1f77bcf86cd799439013",
+  });
+  assert.deepEqual(incidentFilter, {
+    serviceId: deploymentFixture().serviceId,
+    relatedDeploymentIds: "507f1f77bcf86cd799439013",
+  });
+});
+
+test("returns 404 for inaccessible deployments and rejects invalid deployment IDs", async () => {
+  Deployment.findOne = async () => null;
+
+  const inaccessible = await request(
+    "GET",
+    "/api/deployments/507f1f77bcf86cd799439013/incidents",
+    null,
+    tokenForCurrentUser()
+  );
+
+  const invalid = await request(
+    "GET",
+    "/api/deployments/not-an-id/incidents",
+    null,
+    tokenForCurrentUser()
+  );
+
+  assert.equal(inaccessible.statusCode, 404);
+  assert.equal(invalid.statusCode, 400);
+});
+
+test("keeps deployment correlation lookup read-only for Viewers", async () => {
+  currentUser.role = "Viewer";
+  Deployment.findOne = async () => deploymentFixture();
+  Incident.find = () => ({ sort: async () => [] });
+
+  const response = await request(
+    "GET",
+    "/api/deployments/507f1f77bcf86cd799439013/incidents",
+    null,
+    tokenForCurrentUser()
+  );
+
+  assert.equal(response.statusCode, 200);
 });

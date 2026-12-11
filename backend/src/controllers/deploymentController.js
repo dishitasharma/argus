@@ -1,5 +1,7 @@
 const Deployment = require("../models/Deployment");
 const Service = require("../models/Service");
+const Incident = require("../models/Incident");
+const { serializeIncident } = require("./incidentController");
 
 const terminalStatuses = new Set(["succeeded", "failed", "cancelled"]);
 const allowedTransitions = {
@@ -208,10 +210,43 @@ const updateDeploymentStatus = async (req, res, next) => {
   }
 };
 
+
+const listDeploymentIncidents = async (req, res, next) => {
+  try {
+    const deployment = await Deployment.findOne(
+      deploymentScope(req, { _id: req.params.id })
+    );
+
+    if (!deployment) {
+      return res.status(404).json({
+        success: false,
+        message: "Deployment not found",
+      });
+    }
+
+    const incidents = await Incident.find(
+      deploymentScope(req, {
+        serviceId: deployment.serviceId,
+        relatedDeploymentIds: deployment._id,
+      })
+    ).sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      message: "Deployment incidents retrieved",
+      data: { incidents: incidents.map(serializeIncident) },
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+
 module.exports = {
   createDeployment,
   listDeployments,
   getDeployment,
   listServiceDeployments,
   updateDeploymentStatus,
+  listDeploymentIncidents
 };

@@ -158,7 +158,170 @@ const updateIncidentStatus = async (req, res, next) => {
   } catch (error) { return next(error); }
 };
 
+
+const linkIncidentDeployment = async (req, res, next) => {
+  try {
+    const incident = await Incident.findOne(
+      ownerScope(req, { _id: req.params.id })
+    );
+
+    if (!incident) {
+      return res.status(404).json({
+        success: false,
+        message: "Incident not found",
+      });
+    }
+
+    const deployment = await Deployment.findOne(
+      deploymentFilter(req, req.body.deploymentId, incident.serviceId)
+    );
+
+    if (!deployment) {
+      return res.status(404).json({
+        success: false,
+        message: "Deployment not found or inaccessible",
+      });
+    }
+
+    const updated = await Incident.findOneAndUpdate(
+      ownerScope(req, {
+        _id: incident._id,
+        relatedDeploymentIds: { $ne: deployment._id },
+      }),
+      { $addToSet: { relatedDeploymentIds: deployment._id } },
+      { new: true, runValidators: true }
+    );
+
+    if (!updated) {
+      return res.status(409).json({
+        success: false,
+        message: "Deployment is already linked to this incident",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Deployment linked to incident",
+      data: { incident: serializeIncident(updated) },
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const unlinkIncidentDeployment = async (req, res, next) => {
+  try {
+    const incident = await Incident.findOne(
+      ownerScope(req, { _id: req.params.id })
+    );
+
+    if (!incident) {
+      return res.status(404).json({
+        success: false,
+        message: "Incident not found",
+      });
+    }
+
+    const deployment = await Deployment.findOne(
+      deploymentFilter(req, req.params.deploymentId, incident.serviceId)
+    );
+
+    if (!deployment) {
+      return res.status(404).json({
+        success: false,
+        message: "Deployment not found or inaccessible",
+      });
+    }
+
+    const updated = await Incident.findOneAndUpdate(
+      ownerScope(req, {
+        _id: incident._id,
+        relatedDeploymentIds: deployment._id,
+      }),
+      { $pull: { relatedDeploymentIds: deployment._id } },
+      { new: true }
+    );
+
+    if (!updated) {
+      return res.status(404).json({
+        success: false,
+        message: "Deployment is not linked to this incident",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Deployment unlinked from incident",
+      data: { incident: serializeIncident(updated) },
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const listIncidentDeployments = async (req, res, next) => {
+  try {
+    const incident = await Incident.findOne(
+      ownerScope(req, { _id: req.params.id })
+    );
+
+    if (!incident) {
+      return res.status(404).json({
+        success: false,
+        message: "Incident not found",
+      });
+    }
+
+    const filter = {
+      _id: { $in: incident.relatedDeploymentIds },
+      serviceId: incident.serviceId,
+    };
+
+    if (req.user.role !== "Admin") {
+      filter.ownerId = req.user._id;
+    }
+
+    const deployments = await Deployment.find(filter).sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      message: "Incident deployments retrieved",
+      data: {
+        deployments: deployments.map((deployment) => {
+          const source = deployment.toObject ? deployment.toObject() : deployment;
+          const fields = [
+            "serviceId", "ownerId", "initiatedBy", "version",
+            "environment", "status", "releaseNotes", "commitSha",
+            "startedAt", "finishedAt", "createdAt", "updatedAt",
+          ];
+
+          const result = {};
+          result.id = String(source.id || source._id);
+
+          for (const field of fields) {
+            if (source[field] !== undefined) {
+              result[field] = source[field];
+            }
+          }
+
+          for (const field of ["serviceId", "ownerId", "initiatedBy"]) {
+            if (result[field]) result[field] = String(result[field]);
+          }
+
+          return result;
+        }),
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+
 module.exports = {
   createIncident, listIncidents, getIncident, listServiceIncidents,
   updateIncident, updateIncidentAssignment, updateIncidentStatus, serializeIncident,
+  linkIncidentDeployment,
+  unlinkIncidentDeployment,
+  listIncidentDeployments,
 };

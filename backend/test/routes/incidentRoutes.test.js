@@ -12,7 +12,7 @@ process.env.JWT_SECRET = "stage7-test-secret-that-is-long-enough-123";
 const originals = {
   userFindById: User.findById, userFindOne: User.findOne, serviceFindOne: Service.findOne,
   incidentCreate: Incident.create, incidentFind: Incident.find, incidentFindOne: Incident.findOne,
-  incidentUpdate: Incident.findOneAndUpdate, deploymentFindOne: Deployment.findOne,
+  incidentUpdate: Incident.findOneAndUpdate, deploymentFindOne: Deployment.findOne, deploymentFind: Deployment.find,
 };
 let currentUser;
 let server;
@@ -58,7 +58,7 @@ test.before(async () => {
 test.after(async () => {
   User.findById = originals.userFindById; User.findOne = originals.userFindOne; Service.findOne = originals.serviceFindOne;
   Incident.create = originals.incidentCreate; Incident.find = originals.incidentFind; Incident.findOne = originals.incidentFindOne;
-  Incident.findOneAndUpdate = originals.incidentUpdate; Deployment.findOne = originals.deploymentFindOne;
+  Incident.findOneAndUpdate = originals.incidentUpdate; Deployment.findOne = originals.deploymentFindOne; Deployment.find = originals.deploymentFind;
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
 });
 
@@ -69,7 +69,7 @@ test.beforeEach(() => {
   Incident.find = () => ({ sort: async () => [incident()] });
   Incident.findOne = async () => incident();
   Incident.findOneAndUpdate = async (filter, update) => incident({ status: update.$set.status || "open", ...update.$set });
-});
+  Deployment.find = () => ({sort: async () => [{_id: deploymentIds[0],serviceId,ownerId: engineerId,version: "v1.0.0",environment: "staging",status: "succeeded",toObject() {return this;},},],});});
 
 test("requires authentication and keeps Viewer read-only", async () => {
   const unauthenticated = await request("GET", "/api/incidents", undefined, false);
@@ -93,6 +93,25 @@ test("creates with derived ownership and validates multiple explicit deployment 
   assert.deepEqual(created.relatedDeploymentIds, deploymentIds);
   assert.equal(seen.length, 2);
   assert.equal(seen[0].serviceId, serviceId);
+});
+
+test("rejects duplicate deployment references during incident creation", async () => {
+  let createCalled = false;
+  Incident.create = async (data) => {
+    createCalled = true;
+    return incident(data);
+  };
+
+  const response = await request("POST", "/api/incidents", {
+    serviceId,
+    title: "API outage",
+    description: "Failure",
+    severity: "SEV-2",
+    relatedDeploymentIds: [deploymentIds[0], deploymentIds[0]],
+  });
+
+  assert.equal(response.statusCode, 400);
+  assert.equal(createCalled, false);
 });
 
 test("rejects archived services and missing, inaccessible, or cross-service deployments", async () => {
@@ -262,4 +281,174 @@ test("serializes only approved fields and uses the standard unexpected-error han
   const error = await request("GET", "/api/incidents");
   assert.equal(error.statusCode, 500);
   assert.equal(error.body.message, "An unexpected server error occurred");
+});
+
+
+test("links a same-service deployment and prevents duplicate links", async () => {
+  let updateFilter;
+  let updateDocument;
+
+  Incident.findOne = async () => incident();
+  Deployment.findOne = async (filter) => ({
+    _id: filter._id,
+    serviceId,
+    ownerId: engineerId,
+  });
+
+  Incident.findOneAndUpdate = async (filter, update) => {
+    updateFilter = filter;
+    updateDocument = update;
+    return incident({ relatedDeploymentIds: [deploymentIds[0]] });
+  };
+
+  const linked = await request(
+    "POST",
+    `/api/incidents/${incidentId}/deployments`,
+    { deploymentId: deploymentIds[0] }
+  );
+
+  assert.equal(linked.statusCode, 200);
+  assert.deepEqual(updateDocument, {
+    $addToSet: { relatedDeploymentIds: deploymentIds[0] },
+  });
+  assert.deepEqual(updateFilter.relatedDeploymentIds, { $ne: deploymentIds[0] });
+
+  Incident.findOneAndUpdate = async () => null;
+
+  const duplicate = await request(
+    "POST",
+    `/api/incidents/${incidentId}/deployments`,
+    { deploymentId: deploymentIds[0] }
+  );
+
+  assert.equal(duplicate.statusCode, 409);
+});
+
+test("rejects cross-service and inaccessible deployment links", async () => {
+  Incident.findOne = async () => incident();
+  Deployment.findOne = async () => null;
+
+  const response = await request(
+    "POST",
+    `/api/incidents/${incidentId}/deployments`,
+    { deploymentId: deploymentIds[0] }
+  );
+
+  assert.equal(response.statusCode, 404);
+});
+
+test("enforces owner scoping and Viewer restrictions for correlation changes", async () => {
+  currentUser.role = "Engineer";
+  Incident.findOne = async (filter) => {
+    assert.equal(filter.ownerId, engineerId);
+    return null;
+  };
+
+  const inaccessible = await request(
+    "POST",
+    `/api/incidents/${incidentId}/deployments`,
+    { deploymentId: deploymentIds[0] }
+  );
+
+  assert.equal(inaccessible.statusCode, 404);
+
+  currentUser.role = "Viewer";
+
+  const link = await request(
+    "POST",
+    `/api/incidents/${incidentId}/deployments`,
+    { deploymentId: deploymentIds[0] }
+  );
+
+  const unlink = await request(
+    "DELETE",
+    `/api/incidents/${incidentId}/deployments/${deploymentIds[0]}`
+  );
+
+  assert.deepEqual([link.statusCode, unlink.statusCode], [403, 403]);
+});
+
+test("unlinks a deployment without deleting either record", async () => {
+  let updateDocument;
+
+  Incident.findOne = async () => incident({
+    relatedDeploymentIds: [deploymentIds[0]],
+  });
+
+  Deployment.findOne = async () => ({
+    _id: deploymentIds[0],
+    serviceId,
+    ownerId: engineerId,
+  });
+
+  Incident.findOneAndUpdate = async (filter, update) => {
+    updateDocument = update;
+    return incident({ relatedDeploymentIds: [] });
+  };
+
+  const response = await request(
+    "DELETE",
+    `/api/incidents/${incidentId}/deployments/${deploymentIds[0]}`
+  );
+
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(updateDocument, {
+    $pull: { relatedDeploymentIds: deploymentIds[0] },
+  });
+});
+
+test("returns 404 when unlinking a deployment that is not linked", async () => {
+  Incident.findOne = async () => incident();
+  Deployment.findOne = async () => ({
+    _id: deploymentIds[0],
+    serviceId,
+    ownerId: engineerId,
+  });
+  Incident.findOneAndUpdate = async () => null;
+
+  const response = await request(
+    "DELETE",
+    `/api/incidents/${incidentId}/deployments/${deploymentIds[0]}`
+  );
+
+  assert.equal(response.statusCode, 404);
+});
+
+test("lists incident deployments with owner scope and safe serialization", async () => {
+  let deploymentFilter;
+
+  Incident.findOne = async (filter) => {
+    assert.equal(filter.ownerId, engineerId);
+    return incident({ relatedDeploymentIds: [deploymentIds[0]] });
+  };
+
+  Deployment.find = (filter) => {
+    deploymentFilter = filter;
+    return {
+      sort: async () => [{
+        _id: deploymentIds[0],
+        serviceId,
+        ownerId: engineerId,
+        initiatedBy: engineerId,
+        version: "v1.0.0",
+        environment: "staging",
+        status: "succeeded",
+        passwordHash: "must-not-leak",
+        toObject() {
+          return this;
+        },
+      }],
+    };
+  };
+
+  const response = await request(
+    "GET",
+    `/api/incidents/${incidentId}/deployments`
+  );
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(deploymentFilter.ownerId, engineerId);
+  assert.deepEqual(deploymentFilter._id, { $in: [deploymentIds[0]] });
+  assert.equal(response.body.data.deployments[0].passwordHash, undefined);
+  assert.equal(response.body.data.deployments[0].version, "v1.0.0");
 });
