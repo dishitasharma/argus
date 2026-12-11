@@ -687,3 +687,38 @@ Implement Deployment Management to record, track, and manage deployment lifecycl
 
 ### Outcome
 Stage 6 implementation and independent verification completed successfully. Approved with no blocking issues.
+
+## Activity 12 — Stage 7: Incident Management
+
+**Date:** 11 December 2026
+**Tool:** Code0 VS Code Extension
+**Provider:** Codex
+**Model:** GPT-5.6-Luna
+**Agent:** Code-Zero
+
+### Objective
+Implement a complete incident management module for Argus, integrated with the existing Service Registry, Deployment Management, authentication and role-based access control.
+
+### Code0 Contribution
+- Implemented the Mongoose Incident model with service ownership, reporter, assignment, severity, lifecycle status, related deployment references and timestamps.
+- Developed incident creation, listing, detail retrieval, updates, assignment and lifecycle management APIs.
+- Integrated incident history into the Service Registry and mounted incident routes in the Express application.
+- Implemented Admin, Engineer and Viewer access restrictions, including owner-scoped queries and assignment permissions.
+- Added deployment-reference validation to ensure related deployments belong to the same service.
+- Implemented controlled incident lifecycle transitions with acknowledged, resolved and closed timestamps.
+- Added compare-and-set status updates to handle concurrent status changes.
+- Created automated route tests using Node.js's built-in test runner and mocked database operations.
+
+### Independent Verification
+- Reviewed the Incident model, controller, route registration, validators and test implementation.
+- Verified ownership derivation, role permissions, deployment-reference checks, assignment restrictions and lifecycle transitions.
+- Verified explicit-null assignment handling and rejection of omitted or invalid assignment values.
+- Ran all seven JavaScript syntax checks successfully.
+- Executed the backend test suite: **81 passed, 0 failed, 0 skipped**.
+- Ran `git diff --check` successfully.
+- Verified that `.code0/` is excluded through `.gitignore`.
+
+### Outcome
+Stage 7 Incident Management implementation completed and independently reviewed. All application-level verification checks passed. Code0's internal verification task tracker remained incomplete because the organisation's monthly tool allowance was exhausted; verification was therefore completed manually.
+
+No commit or push was performed as part of this activity.
