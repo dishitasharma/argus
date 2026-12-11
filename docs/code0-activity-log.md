@@ -617,3 +617,38 @@ Implemented the first protected current-user API endpoint for Argus. Authenticat
 - Syntax checks: all passed.
 - No new dependencies installed.
 - No MongoDB Atlas connection during automated testing.
+
+## Activity 10 — Stage 5: Service Registry
+
+- **Date:** 11 December 2026
+- **Tool:** Code0 VS Code Extension
+- **Provider:** Codex
+- **Model:** GPT-5.6-Luna
+- **Agent:** Code-Zero
+
+### Objective
+Implement the Service Registry to manage services and their operational status within Argus.
+
+### Code0 contribution
+- Created the Mongoose Service model with schema validation, timestamps, and a unique compound index on `ownerId` and `name`.
+- Implemented service controllers, routes, and request validators.
+- Integrated the Service Registry API under `/api/services`.
+- Implemented service creation, listing, retrieval, updating, status management, and archival.
+- Enforced role-based permissions for Admin, Engineer, and Viewer.
+- Applied database-level ownership filtering for non-Admin users.
+- Prevented clients from assigning or modifying service ownership through request bodies.
+- Implemented archival without physical deletion and excluded archived services from normal listings.
+
+### Independent verification
+- Reviewed the Service model, controllers, routes, validators, tests, and application integration.
+- Verified role permissions, ownership enforcement, request validation, duplicate-name handling, and archive restrictions.
+- Confirmed archived services cannot be restored through the status endpoint.
+- Ran syntax checks and the complete backend test suite: **50 passed, 0 failed**.
+- Confirmed tests use mocked database operations and do not connect to MongoDB Atlas.
+- Verified that no secrets or environment files were included in the Stage 5 changes.
+- Reviewed the Git working tree and confirmed the changes are limited to the intended Service Registry implementation.
+
+### Outcome
+Stage 5 completed and approved with no blocking issues.
+
+Minor observations: the standalone `ownerId` index may be redundant with the compound index, and archived services remain retrievable by ID to preserve historical visibility.
