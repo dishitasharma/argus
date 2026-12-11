@@ -11,6 +11,7 @@ const {
   archiveService,
 } = require("../controllers/serviceController");
 const { listServiceDeployments } = require("../controllers/deploymentController");
+const { listServiceIncidents } = require("../controllers/incidentController");
 const {
   createServiceValidators,
   updateServiceValidators,
@@ -32,6 +33,13 @@ router.get(
   serviceHistoryIdValidator,
   handleValidationErrors,
   listServiceDeployments
+);
+router.get(
+  "/:serviceId/incidents",
+  authenticate,
+  serviceHistoryIdValidator,
+  handleValidationErrors,
+  listServiceIncidents
 );
 router.post(
   "/",
