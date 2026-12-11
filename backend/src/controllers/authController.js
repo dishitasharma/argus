@@ -77,7 +77,16 @@ const login = async (req, res, next) => {
   }
 };
 
+const getCurrentUser = (req, res) => res.status(200).json({
+  success: true,
+  message: "Current user retrieved",
+  data: {
+    user: sanitizeUser(req.user),
+  },
+});
+
 module.exports = {
   register,
   login,
+  getCurrentUser,
 };

@@ -548,3 +548,72 @@ A same-process seed lock prevents concurrent seed attempts within one Node.js pr
 - Branch: `master`
 - Successfully pushed to the GitHub repository.
 - Automated test suite: 24 passed, 0 failed.
+
+## Activity 9: Protected Current-User API
+
+- **Date:** 11 December 2026
+- **Tool:** Code0 VS Code Extension
+- **AI Provider:** Codex
+- **Model:** GPT-5.6-Luna
+- **Agent:** Code-Zero
+- **Activity Type:** Backend API Development and Automated Testing
+
+### Objective
+
+Implement a protected current-user API endpoint that allows authenticated Argus users to retrieve their own profile while preserving existing authentication, authorization and data-sanitization behavior.
+
+### Prompt / Task
+
+Asked Code0 to inspect and implement Stage 4 of Argus:
+
+- Add `GET /api/auth/me`.
+- Reuse the existing JWT authentication middleware.
+- Return the current user's sanitized profile.
+- Support the existing Admin, Engineer and Viewer roles.
+- Add mocked HTTP tests for authentication failures, user states, response structure and sensitive-field exclusion.
+- Avoid new dependencies and MongoDB Atlas connections during testing.
+
+### Code0 Contribution
+
+Code0:
+
+- Added `getCurrentUser` to `src/controllers/authController.js`.
+- Added the protected `GET /me` route in `src/routes/authRoutes.js`.
+- Reused the existing `authenticate` middleware and `sanitizeUser` utility.
+- Created `test/routes/currentUser.test.js` using Node's built-in HTTP and test modules.
+- Added test coverage for missing, invalid and expired tokens; deleted and inactive users; all three supported roles; and sensitive-field exclusion.
+
+### Developer Review
+
+Reviewed the controller, route and test implementation.
+
+Verified that:
+- The endpoint requires authentication.
+- The endpoint uses the existing authentication flow instead of duplicating JWT verification.
+- All three existing roles can access their own profile.
+- The response uses the allowlisted `sanitizeUser` utility.
+- Password hashes and arbitrary internal fields are excluded.
+- The tests use mocked User model operations and do not require MongoDB Atlas.
+
+### Independent Verification
+
+Code0 executed syntax checks for the modified controller, route and new test file.
+
+The complete backend test suite passed with **34 tests passed and 0 failures**.
+
+The HTTP route tests used an ephemeral local HTTP listener and mocked database operations.
+
+### Outcome
+
+Implemented the first protected current-user API endpoint for Argus. Authenticated users can retrieve their sanitized profile through `GET /api/auth/me`.
+
+### Status
+
+**Completed.**
+
+### Evidence
+
+- Automated test suite: 34 passed, 0 failed.
+- Syntax checks: all passed.
+- No new dependencies installed.
+- No MongoDB Atlas connection during automated testing.
