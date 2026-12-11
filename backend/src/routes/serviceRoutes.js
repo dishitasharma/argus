@@ -1,4 +1,5 @@
 const express = require("express");
+const { param } = require("express-validator");
 const authenticate = require("../middleware/authenticate");
 const authorizeRoles = require("../middleware/authorize");
 const {
@@ -9,6 +10,7 @@ const {
   updateServiceStatus,
   archiveService,
 } = require("../controllers/serviceController");
+const { listServiceDeployments } = require("../controllers/deploymentController");
 const {
   createServiceValidators,
   updateServiceValidators,
@@ -19,8 +21,18 @@ const {
 
 const router = express.Router();
 const canMutate = authorizeRoles("Admin", "Engineer");
+const serviceHistoryIdValidator = [
+  param("serviceId").isMongoId().withMessage("Service ID is invalid"),
+];
 
 router.get("/", authenticate, listServices);
+router.get(
+  "/:serviceId/deployments",
+  authenticate,
+  serviceHistoryIdValidator,
+  handleValidationErrors,
+  listServiceDeployments
+);
 router.post(
   "/",
   authenticate,

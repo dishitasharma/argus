@@ -652,3 +652,38 @@ Implement the Service Registry to manage services and their operational status w
 Stage 5 completed and approved with no blocking issues.
 
 Minor observations: the standalone `ownerId` index may be redundant with the compound index, and archived services remain retrievable by ID to preserve historical visibility.
+
+## Activity 11 — Stage 6: Deployment Management
+
+- **Date:** 11 December 2026
+- **Tool:** Code0 VS Code Extension
+- **Provider:** Codex
+- **Model:** GPT-5.6-Luna
+- **Agent:** Code-Zero
+
+### Objective
+Implement Deployment Management to record, track, and manage deployment lifecycle information for registered Argus services.
+
+### Code0 contribution
+- Created the Deployment Mongoose model with service and user references, deployment metadata, timestamps, and compound indexes.
+- Implemented deployment request validators, controllers, and API routes.
+- Added deployment creation, listing, detail retrieval, and service-specific deployment history.
+- Implemented Admin, Engineer, and Viewer permissions with database-level ownership filtering.
+- Derived deployment ownership and initiating-user information from authenticated server-side data.
+- Added protection against deployments being created for archived services.
+- Implemented deployment lifecycle transitions with concurrency-safe compare-and-set updates.
+- Added terminal-state protection and timestamp management.
+- Added mocked HTTP tests for permissions, ownership, validation, service references, lifecycle transitions, and error handling.
+
+### Independent verification
+- Reviewed all seven Stage 6 implementation and test files.
+- Obtained an independent code review; no production-code blockers were identified.
+- Strengthened test coverage for Engineer list ownership, terminal transitions, Admin cross-owner updates, and archived-service filtering.
+- Verified all six Stage 6 syntax checks passed.
+- Verified the deployment test file syntax check passed.
+- Ran the complete backend test suite: **65 passed, 0 failed, 0 skipped**.
+- Confirmed automated tests use mocked database operations without connecting to MongoDB Atlas.
+- Confirmed no dependencies were installed and no unrelated files were modified.
+
+### Outcome
+Stage 6 implementation and independent verification completed successfully. Approved with no blocking issues.
