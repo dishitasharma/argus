@@ -5,6 +5,8 @@ const authRoutes = require("./routes/authRoutes");
 const serviceRoutes = require("./routes/serviceRoutes");
 const deploymentRoutes = require("./routes/deploymentRoutes");
 const incidentRoutes = require("./routes/incidentRoutes");
+const postmortemRoutes = require("./routes/postmortemRoutes");
+const correctiveActionRoutes = require("./routes/correctiveActionRoutes");
 const app = express();
 
 app.use(helmet());
@@ -18,6 +20,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/services", serviceRoutes);
 app.use("/api/deployments", deploymentRoutes);
 app.use("/api/incidents", incidentRoutes);
+app.use("/api/postmortems", postmortemRoutes);
+app.use("/api/corrective-actions", correctiveActionRoutes);
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,

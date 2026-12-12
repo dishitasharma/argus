@@ -14,9 +14,15 @@ const {
   listIncidentTimeline,
 } = require("../controllers/incidentController");
 const {
+  getPostmortemByIncident,
+} = require("../controllers/postmortemController");
+const {
   createIncidentValidators, updateIncidentValidators, listIncidentValidators, incidentIdValidator,
   assignmentValidators, statusValidators, handleValidationErrors,deploymentIdValidator,linkDeploymentValidators,
 } = require("../validators/incidentValidators");
+const {
+  incidentIdValidator: postmortemIncidentIdValidator,
+} = require("../validators/postmortemValidators");
 
 const router = express.Router();
 const canManage = authorizeRoles("Admin", "Engineer");
