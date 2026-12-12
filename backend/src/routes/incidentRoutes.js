@@ -2,8 +2,16 @@ const express = require("express");
 const authenticate = require("../middleware/authenticate");
 const authorizeRoles = require("../middleware/authorize");
 const {
-  createIncident, listIncidents, getIncident, updateIncident, updateIncidentAssignment,
-  updateIncidentStatus,linkIncidentDeployment,unlinkIncidentDeployment,listIncidentDeployments,
+  createIncident,
+  listIncidents,
+  getIncident,
+  updateIncident,
+  updateIncidentAssignment,
+  updateIncidentStatus,
+  linkIncidentDeployment,
+  unlinkIncidentDeployment,
+  listIncidentDeployments,
+  listIncidentTimeline,
 } = require("../controllers/incidentController");
 const {
   createIncidentValidators, updateIncidentValidators, listIncidentValidators, incidentIdValidator,
@@ -21,6 +29,7 @@ router.patch("/:id/status", authenticate, canManage, incidentIdValidator, status
 router.post("/:id/deployments",authenticate,canManage,incidentIdValidator,linkDeploymentValidators,handleValidationErrors,linkIncidentDeployment);
 router.delete("/:id/deployments/:deploymentId", authenticate, canManage, incidentIdValidator, deploymentIdValidator,handleValidationErrors,unlinkIncidentDeployment);
 router.get("/:id/deployments",authenticate,incidentIdValidator,handleValidationErrors,listIncidentDeployments);
+router.get("/:id/timeline",authenticate,incidentIdValidator,handleValidationErrors,listIncidentTimeline);
 router.get("/:id", authenticate, incidentIdValidator, handleValidationErrors, getIncident);
 
 module.exports = router;
