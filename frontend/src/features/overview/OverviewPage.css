@@ -6,3 +6,36 @@
 .health-row { gap: 12px; min-height: 56px; }.health-status { background: #27d68d; border-radius: 50%; box-shadow: 0 0 0 4px rgba(39, 214, 141, .09); flex: 0 0 auto; height: 7px; width: 7px; }.health-status.degraded { background: #f2b94b; box-shadow: 0 0 0 4px rgba(242, 185, 75, .09); }.health-row strong { color: #dce5ef; font-size: 12px; font-weight: 600; }.health-state { color: #728095; font-size: 11px; }.health-uptime { color: #b7c3d0; font-size: 11px; margin-left: auto; }
 @media (max-width: 760px) { .welcome-block { align-items: flex-start; flex-direction: column; gap: 14px; }.summary-grid { grid-template-columns: repeat(2, 1fr); }.dashboard-grid { grid-template-columns: 1fr; }.health-card { grid-column: auto; } }
 @media (max-width: 430px) { .summary-grid { gap: 10px; }.stat-card { min-height: 118px; padding: 14px; }.stat-card strong { font-size: 25px; margin-top: 13px; }.dashboard-card { padding: 15px; }.health-state { display: none; } }
+/* Dashboard loading, error and empty states */
+.dashboard-message,
+.dashboard-empty {
+  padding: 18px 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.dashboard-error {
+  padding: 14px 16px;
+  color: #f26d7d;
+  background: rgba(242, 109, 125, 0.08);
+  border: 1px solid rgba(242, 109, 125, 0.2);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+/* Additional deployment statuses */
+.status-pill.danger {
+  background: rgba(242, 109, 125, 0.1);
+  color: #f26d7d;
+}
+
+.status-pill.neutral {
+  background: rgba(148, 163, 184, 0.1);
+  color: #a5b1c2;
+}
+
+/* Additional service states */
+.health-status.maintenance {
+  background: #8b9bb4;
+  box-shadow: 0 0 0 4px rgba(139, 155, 180, 0.09);
+}
