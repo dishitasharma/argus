@@ -17,7 +17,7 @@ const emptyPostmortemForm = {
 };
 
 function formatDate(value) {
-  if (!value) return "â€”";
+  if (!value) return "—";
 
   return new Date(value).toLocaleDateString("en-IN", {
     day: "2-digit",
@@ -546,7 +546,7 @@ function PostmortemsPage() {
                   <h3>{postmortem.title}</h3>
 
                   <p>
-                    {incidentTitle(postmortem.incidentId)} Â·{" "}
+                    {incidentTitle(postmortem.incidentId)} ·{" "}
                     {serviceName(postmortem.serviceId)}
                   </p>
                 </div>
@@ -589,7 +589,7 @@ function PostmortemsPage() {
                   <h3>{incident.title}</h3>
 
                   <p>
-                    {serviceName(incident.serviceId)} Â· {incident.severity}
+                    {serviceName(incident.serviceId)} · {incident.severity}
                   </p>
                 </div>
 
@@ -776,7 +776,7 @@ function PostmortemsPage() {
                   <span className="page-eyebrow">INCIDENT ANALYSIS</span>
                   <h2>{selectedPostmortem.title}</h2>
                   <p>
-                    {incidentTitle(selectedPostmortem.incidentId)} Â·{" "}
+                    {incidentTitle(selectedPostmortem.incidentId)} ·{" "}
                     {serviceName(selectedPostmortem.serviceId)}
                   </p>
                   <span
@@ -1026,7 +1026,7 @@ function PostmortemsPage() {
                             <h3>{action.title}</h3>
                             <p>{action.description}</p>
                             <p>
-                            {action.priority} priority Â· {action.status.replace("_", " ")}
+                            {action.priority} priority · {action.status.replace("_", " ")}
                             </p>
                             <p>
                             {action.assignedTo === user?.id
