@@ -1,17 +1,313 @@
-import './OverviewPage.css'
 
-const summaryCards = [
-  ['Active Incidents', '02', '1 high severity', 'danger'], ['Deployments Today', '18', '94% successful', 'primary'], ['Registered Services', '24', '22 reporting health', 'cyan'], ['Reliability Score', '98.4%', '+1.2% this week', 'success'],
-]
-const deployments = [['Checkout API', 'v2.18.0', 'Production', 'Successful', '12 min ago', 'success'], ['Identity Gateway', 'v1.43.2', 'Production', 'Successful', '34 min ago', 'success'], ['Web Application', 'v4.06.1', 'Staging', 'In progress', '48 min ago', 'progress']]
-const incidents = [['Elevated checkout latency', 'INC-248 · Checkout API', 'SEV-2', '24 min', 'warning'], ['Webhook delivery delays', 'INC-247 · Events Platform', 'SEV-3', '1h 12m', 'info']]
-const services = [['Checkout API', 'Operational', '99.99%', 'healthy'], ['Identity Gateway', 'Operational', '99.97%', 'healthy'], ['Events Platform', 'Degraded', '98.81%', 'degraded'], ['Web Application', 'Operational', '99.95%', 'healthy']]
+import { useEffect, useState } from "react";
+import { apiRequest } from "../../lib/api";
+import "./OverviewPage.css";
 
-function SectionHeader({ title, detail }) { return <div className="section-header"><div><h3>{title}</h3><span>{detail}</span></div><button className="text-button" type="button">View all <span aria-hidden="true">→</span></button></div> }
-function StatCard({ card }) { return <article className={`stat-card stat-card-${card[3]}`}><div className="stat-card-topline"><span>{card[0]}</span><span className="stat-indicator" aria-hidden="true" /></div><strong>{card[1]}</strong><span className="stat-detail">{card[2]}</span></article> }
-
-function OverviewPage() {
-  return <div className="overview-page"><section className="welcome-block" aria-labelledby="welcome-heading"><div><span className="demo-badge">DEMO DATA</span><h2 id="welcome-heading">Good morning, Alex.</h2><p>Here&apos;s the current pulse of your engineering systems.</p></div><span className="last-updated">Sample snapshot · Updated just now</span></section><section className="summary-grid" aria-label="Operational summary">{summaryCards.map((card) => <StatCard key={card[0]} card={card} />)}</section><div className="dashboard-grid"><section className="dashboard-card deployments-card"><SectionHeader title="Recent deployments" detail="Latest release activity" /><div className="deployment-list">{deployments.map((item) => <div className="deployment-row" key={`${item[0]}-${item[1]}`}><div className="release-icon" aria-hidden="true">↗</div><div className="deployment-copy"><strong>{item[0]}</strong><span>{item[1]} · {item[2]}</span></div><div className="deployment-meta"><span className={`status-pill ${item[5]}`}>{item[3]}</span><span>{item[4]}</span></div></div>)}</div></section><section className="dashboard-card incidents-card"><SectionHeader title="Active incidents" detail="Requires attention" /><div className="incident-list">{incidents.map((item) => <div className="incident-row" key={item[0]}><span className={`incident-severity ${item[4]}`} aria-hidden="true" /><div className="incident-copy"><strong>{item[0]}</strong><span>{item[1]}</span></div><div className="incident-meta"><span className={`severity-label ${item[4]}`}>{item[2]}</span><span>{item[3]}</span></div></div>)}</div></section><section className="dashboard-card health-card"><SectionHeader title="Service health" detail="Current status across registered services" /><div className="health-list">{services.map((service) => <div className="health-row" key={service[0]}><span className={`health-status ${service[3]}`} aria-label={service[1]} /><strong>{service[0]}</strong><span className="health-state">{service[1]}</span><span className="health-uptime">{service[2]}</span></div>)}</div></section></div></div>
+function SectionHeader({ title, detail }) {
+  return (
+    <div className="section-header">
+      <div>
+        <h3>{title}</h3>
+        <span>{detail}</span>
+      </div>
+    </div>
+  );
 }
 
-export default OverviewPage
+function StatCard({ title, value, detail, variant }) {
+  return (
+    <article className={`stat-card stat-card-${variant}`}>
+      <div className="stat-card-topline">
+        <span>{title}</span>
+        <span className="stat-indicator" aria-hidden="true" />
+      </div>
+      <strong>{value}</strong>
+      <span className="stat-detail">{detail}</span>
+    </article>
+  );
+}
+
+function formatDate(date) {
+  if (!date) return "Date unavailable";
+
+  return new Date(date).toLocaleString([], {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+
+function OverviewPage() {
+  const [data, setData] = useState({
+    services: [],
+    deployments: [],
+    incidents: [],
+    postmortems: [],
+  });
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchDashboardData = async () => {
+      setLoading(true);
+      setError("");
+
+      try {
+        const [
+          serviceResponse,
+          deploymentResponse,
+          incidentResponse,
+          postmortemResponse,
+        ] = await Promise.all([
+          apiRequest("/services"),
+          apiRequest("/deployments"),
+          apiRequest("/incidents"),
+          apiRequest("/postmortems"),
+        ]);
+
+        if (!cancelled) {
+          setData({
+            services: serviceResponse.data.services,
+            deployments: deploymentResponse.data.deployments,
+            incidents: incidentResponse.data.incidents,
+            postmortems: postmortemResponse.data.postmortems,
+          });
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.message || "Unable to load dashboard data.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchDashboardData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="overview-page">
+        <p className="dashboard-message">Loading your operational overview...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="overview-page">
+        <p className="dashboard-error">{error}</p>
+      </div>
+    );
+  }
+
+  const { services, deployments, incidents, postmortems } = data;
+
+  const activeIncidents = incidents.filter(
+    (incident) => !["resolved", "closed"].includes(incident.status)
+  );
+
+  const successfulDeployments = deployments.filter(
+    (deployment) => deployment.status === "succeeded"
+  ).length;
+
+  const operationalServices = services.filter(
+    (service) => service.status === "operational"
+  ).length;
+
+  const recentDeployments = [...deployments]
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt) - new Date(a.createdAt)
+    )
+    .slice(0, 5);
+
+  const recentIncidents = [...activeIncidents]
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt) - new Date(a.createdAt)
+    )
+    .slice(0, 5);
+
+  const serviceStatusClass = (status) => {
+    if (status === "operational") return "healthy";
+    if (status === "degraded") return "degraded";
+    return "maintenance";
+  };
+
+  const deploymentStatusClass = (status) => {
+    if (status === "succeeded") return "success";
+    if (status === "in_progress") return "progress";
+    if (status === "failed") return "danger";
+    return "neutral";
+  };
+
+  const severityClass = (severity) => {
+    if (severity === "SEV-1" || severity === "SEV-2") return "warning";
+    return "info";
+  };
+
+  return (
+    <div className="overview-page">
+      <section className="welcome-block">
+        <div>
+          <h2>Operational overview</h2>
+          <p>
+            Here's the current pulse of your engineering systems.
+          </p>
+        </div>
+        <span className="last-updated">
+          Live application data · Updated on refresh
+        </span>
+      </section>
+
+      <section className="summary-grid" aria-label="Operational summary">
+        <StatCard
+          title="Active Incidents"
+          value={activeIncidents.length}
+          detail="Requiring attention"
+          variant="danger"
+        />
+
+        <StatCard
+          title="Total Deployments"
+          value={deployments.length}
+          detail={`${successfulDeployments} successful`}
+          variant="primary"
+        />
+
+        <StatCard
+          title="Registered Services"
+          value={services.length}
+          detail={`${operationalServices} operational`}
+          variant="cyan"
+        />
+
+        <StatCard
+          title="Postmortems"
+          value={postmortems.length}
+          detail={`${postmortems.filter((item) => item.status === "published").length} published`}
+          variant="success"
+        />
+      </section>
+
+      <div className="dashboard-grid">
+        <section className="dashboard-card deployments-card">
+          <SectionHeader
+            title="Recent deployments"
+            detail="Latest release activity"
+          />
+
+          <div className="deployment-list">
+            {recentDeployments.length === 0 ? (
+              <p className="dashboard-empty">No deployments recorded yet.</p>
+            ) : (
+              recentDeployments.map((deployment) => {
+                const service = services.find(
+                  (item) => item.id === deployment.serviceId
+                );
+
+                return (
+                  <div className="deployment-row" key={deployment.id}>
+                    <div className="release-icon" aria-hidden="true">
+                      ↗
+                    </div>
+
+                    <div className="deployment-copy">
+                      <strong>{service?.name || "Unknown service"}</strong>
+                      <span>
+                        {deployment.version} · {deployment.environment}
+                      </span>
+                    </div>
+
+                    <div className="deployment-meta">
+                      <span
+                        className={`status-pill ${deploymentStatusClass(deployment.status)}`}
+                      >
+                        {deployment.status.replace("_", " ")}
+                      </span>
+                      <span>{formatDate(deployment.createdAt)}</span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </section>
+
+        <section className="dashboard-card incidents-card">
+          <SectionHeader
+            title="Active incidents"
+            detail="Requires attention"
+          />
+
+          <div className="incident-list">
+            {recentIncidents.length === 0 ? (
+              <p className="dashboard-empty">No active incidents.</p>
+            ) : (
+              recentIncidents.map((incident) => (
+                <div className="incident-row" key={incident.id}>
+                  <span
+                    className={`incident-severity ${severityClass(incident.severity)}`}
+                    aria-hidden="true"
+                  />
+
+                  <div className="incident-copy">
+                    <strong>{incident.title}</strong>
+                    <span>{incident.severity} · {incident.status}</span>
+                  </div>
+
+                  <div className="incident-meta">
+                    <span className={`severity-label ${severityClass(incident.severity)}`}>
+                      {incident.severity}
+                    </span>
+                    <span>{formatDate(incident.createdAt)}</span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+
+        <section className="dashboard-card health-card">
+          <SectionHeader
+            title="Service health"
+            detail="Current status across registered services"
+          />
+
+          <div className="health-list">
+            {services.length === 0 ? (
+              <p className="dashboard-empty">No services registered yet.</p>
+            ) : (
+              services.map((service) => (
+                <div className="health-row" key={service.id}>
+                  <span
+                    className={`health-status ${serviceStatusClass(service.status)}`}
+                    aria-label={service.status}
+                  />
+                  <strong>{service.name}</strong>
+                  <span className="health-state">
+                    {service.status}
+                  </span>
+                  <span className="health-uptime">
+                    {service.criticality} criticality
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export default OverviewPage;
