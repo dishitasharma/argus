@@ -9,6 +9,27 @@ It brings essential operational workflows together in one interface, providing a
 
 ---
 
+## Application Screenshots
+
+### Operational Overview
+![Argus Overview](screenshots/overview.png)
+
+### Service Registry
+![Service Registry](screenshots/services.png)
+
+### Deployment Management
+![Deployment Management](screenshots/deployments.png)
+
+### Incident Management
+![Incident Management](screenshots/incidents.png)
+
+### Postmortem Management
+![Postmortems](screenshots/postmortems.png)
+
+### Postmortem Analysis and Corrective Actions
+![Postmortem Detail](screenshots/postmortem-detail.png)
+---
+
 ## Features
 
 ### 1. Authentication and Access Control
